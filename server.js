@@ -20,6 +20,20 @@ if (!JWT_SECRET) {
   process.exit(1);
 }
 
+const STATUSES = ['Applied', 'Interview', 'Offer', 'Rejected'];
+
+function auth(req, res, next) {
+  const h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Login required' });
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch (e) {
+    res.status(401).json({ error: 'Invalid or expired token' });
+  }
+}
+
 app.post('/api/register', async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -55,6 +69,80 @@ app.post('/api/login', async (req, res) => {
     }
     const token = jwt.sign({ id: user.id, name: user.name }, JWT_SECRET, { expiresIn: '1d' });
     res.json({ message: 'Login successful', token });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.get('/api/jobs', auth, async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT * FROM jobs WHERE user_id = ? ORDER BY id DESC',
+      [req.user.id]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.post('/api/jobs', auth, async (req, res) => {
+  try {
+    const { company, role, status, applied_date, notes } = req.body;
+    if (!company || !role) {
+      return res.status(400).json({ error: 'Company and role are required' });
+    }
+    const st = status || 'Applied';
+    if (!STATUSES.includes(st)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+    const [result] = await pool.query(
+      'INSERT INTO jobs (user_id, company, role, status, applied_date, notes) VALUES (?, ?, ?, ?, ?, ?)',
+      [req.user.id, company, role, st, applied_date || null, notes || null]
+    );
+    res.json({ message: 'Job added', id: result.insertId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.put('/api/jobs/:id', auth, async (req, res) => {
+  try {
+    const { company, role, status, applied_date, notes } = req.body;
+    if (!company || !role) {
+      return res.status(400).json({ error: 'Company and role are required' });
+    }
+    const st = status || 'Applied';
+    if (!STATUSES.includes(st)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+    const [result] = await pool.query(
+      'UPDATE jobs SET company = ?, role = ?, status = ?, applied_date = ?, notes = ? WHERE id = ? AND user_id = ?',
+      [company, role, st, applied_date || null, notes || null, req.params.id, req.user.id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Job not found' });
+    }
+    res.json({ message: 'Job updated' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+app.delete('/api/jobs/:id', auth, async (req, res) => {
+  try {
+    const [result] = await pool.query(
+      'DELETE FROM jobs WHERE id = ? AND user_id = ?',
+      [req.params.id, req.user.id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Job not found' });
+    }
+    res.json({ message: 'Job deleted' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
