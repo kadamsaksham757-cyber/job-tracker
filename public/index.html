@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobTrackr</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>JobTrackr</h1>
+
+    <section id="auth">
+      <div class="tabs">
+        <button id="tab-login" class="tab active" type="button">Login</button>
+        <button id="tab-register" class="tab" type="button">Register</button>
+      </div>
+
+      <form id="login-form">
+        <input type="email" id="login-email" placeholder="Email" required>
+        <input type="password" id="login-password" placeholder="Password" required>
+        <button type="submit">Login</button>
+      </form>
+
+      <form id="register-form" class="hidden">
+        <input type="text" id="reg-name" placeholder="Name" required>
+        <input type="email" id="reg-email" placeholder="Email" required>
+        <input type="password" id="reg-password" placeholder="Password" required>
+        <button type="submit">Register</button>
+      </form>
+
+      <p id="auth-msg" class="msg"></p>
+    </section>
+
+    <section id="app" class="hidden">
+      <div class="topbar">
+        <span id="welcome"></span>
+        <button id="logout" type="button" class="secondary">Logout</button>
+      </div>
+
+      <div id="stats" class="stats"></div>
+
+      <form id="job-form">
+        <input type="hidden" id="job-id">
+        <input type="text" id="company" placeholder="Company" required>
+        <input type="text" id="role" placeholder="Role" required>
+        <select id="status">
+          <option>Applied</option>
+          <option>Interview</option>
+          <option>Offer</option>
+          <option>Rejected</option>
+        </select>
+        <input type="date" id="applied_date">
+        <input type="text" id="notes" placeholder="Notes (optional)">
+        <button type="submit" id="save-btn">Add Job</button>
+        <button type="button" id="cancel-btn" class="hidden secondary">Cancel</button>
+      </form>
+
+      <div class="filter">
+        <label for="filter">Filter:</label>
+        <select id="filter">
+          <option value="All">All</option>
+          <option>Applied</option>
+          <option>Interview</option>
+          <option>Offer</option>
+          <option>Rejected</option>
+        </select>
+      </div>
+
+      <div id="jobs"></div>
+      <p id="app-msg" class="msg"></p>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
